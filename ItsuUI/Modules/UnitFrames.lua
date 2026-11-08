@@ -2205,7 +2205,7 @@ ns.RegisterPanel(30, "Unit Frames", function(b)
             HideBlizzardPartyFrames()
             SetupFrames()
             -- blocked blizz frames cant be un-blocked without a reload
-            if not v then print("|cff00ff00JarForever|r /reload to get the Blizzard party frames back") end
+            if not v then print("|cff00ff00Itsu:UI|r /reload to get the Blizzard party frames back") end
         end)
     b:Check("Show only my buffs",
         function() return DB.partyShowOnlyMyBuffs end,

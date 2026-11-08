@@ -1,4 +1,4 @@
--- JarForever: G13 / Keyzen action bars + focus bars
+-- JarForever: G13 / Keyzen / traditional action bars + focus bars
 
 local _, ns = ...
 
@@ -204,6 +204,7 @@ end
 -- Apply the active profile to the live UI
 local ApplyG13Layout     -- forward declaration (defined below)
 local ApplyKeyzenLayout  -- forward declaration (defined below)
+local ApplyTraditionalLayout
 local HideDefaultBars    -- forward declaration (defined below)
 
 local function ApplyLayoutMode()
@@ -211,6 +212,8 @@ local function ApplyLayoutMode()
         if not mainFrame then return end
         if activeProfile.layoutMode == "Keyzen" then
             ApplyKeyzenLayout(mainFrame)
+        elseif activeProfile.layoutMode == "Traditional" then
+            ApplyTraditionalLayout(mainFrame)
         else
             ApplyG13Layout(mainFrame)
         end
@@ -222,7 +225,13 @@ local function MouseOutOnUpdate(self, elapsed)
     self.fadeElapsed = (self.fadeElapsed or 0) + elapsed
     if self.fadeElapsed < 0.1 then return end
     self.fadeElapsed = 0
-    if self:IsMouseOver() then
+    -- the traditional grid hangs past the frame, so the buttons count too
+    local over = self:IsMouseOver()
+    for i = 1, 24 do
+        if over then break end
+        over = buttons[i] and buttons[i]:IsMouseOver()
+    end
+    if over then
         self:SetAlpha(activeProfile.frameAlpha or 1.0)
     else
         self:SetAlpha(0)
@@ -687,12 +696,15 @@ local function UpdateOverrideBindings()
         inReassignBindings = true
 
         ClearOverrideBindings(mainFrame)
+        -- JarStick owns the gamepad, dont grab pad keys out from under it
+        local padOwned = C_AddOns.IsAddOnLoaded("JarStick")
         for i = 1, 24 do
             local button = buttons[i]
             local command = GetButtonBindCommand(i)
             for k = 1, select("#", GetBindingKey(command)) do
                 local key = select(k, GetBindingKey(command))
-                if key and key ~= "" then
+                local isPad = key and key:gsub("^.*%-", ""):match("^PAD")
+                if key and key ~= "" and not (padOwned and isPad) then
                     -- Use "Keybind" as the mouse button for keybind clicks
                     SetOverrideBindingClick(mainFrame, false, key, button:GetName(), "Keybind")
                 end
@@ -1421,6 +1433,22 @@ ApplyKeyzenLayout = function(frame)
     end
 end
 
+-- plain 6x4 block, side button size (52). top two rows are bar 1, bottom two bar 2.
+-- centered under the same anchor as the others so height from bottom still lines up
+ApplyTraditionalLayout = function(frame)
+    local cols, size = 6, SIDE_SIZE
+    local gridW = cols * size + (cols - 1) * PADDING
+    for i = 1, 24 do
+        local btn = buttons[i]
+        if btn then
+            local row, col = math.floor((i - 1) / cols), (i - 1) % cols
+            btn:ClearAllPoints()
+            btn:SetSize(size, size)
+            btn:SetPoint("TOPLEFT", frame, "TOP", -gridW / 2 + col * (size + PADDING), -row * (size + PADDING))
+        end
+    end
+end
+
 -- Create the main frame with all buttons
 local function CreateMainFrame()
     local frame = CreateFrame("Frame", "JG13_MainFrame", UIParent)
@@ -1459,6 +1487,8 @@ local function CreateMainFrame()
     -- Apply layout based on active profile
     if activeProfile.layoutMode == "Keyzen" then
         ApplyKeyzenLayout(frame)
+    elseif activeProfile.layoutMode == "Traditional" then
+        ApplyTraditionalLayout(frame)
     else
         ApplyG13Layout(frame)
     end
@@ -1766,13 +1796,17 @@ if LibKeyBound then
     local legend = keyMap:CreateFontString(nil, "OVERLAY")
     legend:SetPoint("BOTTOM", 0, 10)
     legend:SetFont(ns.GetFont(), 12, "")
-    legend:SetText("|cffd93333Locked|r     |cffffd100Assigned|r     |cff33bf4dFree|r")
 
     local function RefreshKeyMap()
+        -- whatevers held, same order the binder builds them
+        local prefix = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "") .. (IsShiftKeyDown() and "SHIFT-" or "")
+        local showing = prefix == "" and "No modifier" or prefix:gsub("%-", " + ")
+
         local font = ns.GetFont()
         legend:SetFont(font, 12, "")
+        legend:SetText(showing .. "     |cffd93333Locked|r     |cffffd100Assigned|r     |cff33bf4dFree|r")
         for key, tex in pairs(keys) do
-            local action = GetBindingAction(key)
+            local action = GetBindingAction(prefix .. key)
             local color = GREEN
             if LOCKED[action] then
                 color = RED
@@ -1787,10 +1821,12 @@ if LibKeyBound then
     keyMap:SetScript("OnEvent", RefreshKeyMap)
     keyMap:SetScript("OnShow", function(self)
         self:RegisterEvent("UPDATE_BINDINGS")
+        self:RegisterEvent("MODIFIER_STATE_CHANGED")
         RefreshKeyMap()
     end)
     keyMap:SetScript("OnHide", function(self)
         self:UnregisterEvent("UPDATE_BINDINGS")
+        self:UnregisterEvent("MODIFIER_STATE_CHANGED")
     end)
 
     LibKeyBound.RegisterCallback(keyMap, "LIBKEYBOUND_ENABLED", function() keyMap:Show() end)
@@ -1827,7 +1863,7 @@ ns.RegisterPanel(20, "Action Bars", function(b)
         end)
 
     b:Header("Appearance")
-    b:Toggle("Layout", { { "G13", "G13" }, { "Keyzen", "Keyzen" } },
+    b:Toggle("Layout", { { "G13", "G13" }, { "Keyzen", "Keyzen" }, { "Traditional", "Traditional" } },
         function() return activeProfile.layoutMode end,
         function(v)
             activeProfile.layoutMode = v

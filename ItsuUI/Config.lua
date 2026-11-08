@@ -8,7 +8,7 @@ local WINDOW_W, WINDOW_H = 760, 660
 local SIDEBAR_W = 150
 local CONTENT_W = 540
 -- minimap button + title bar icon
-local CONFIG_ICON = "Interface\\AddOns\\JarForever\\textures\\icon.tga"
+local CONFIG_ICON = "Interface\\AddOns\\ItsuUI\\textures\\icon.tga"
 
 local function NewLabel(parent, size, color, layer)
     local fs = parent:CreateFontString(nil, layer or "OVERLAY")
@@ -78,6 +78,20 @@ function Builder:Text(text, color)
         label:SetText(text)
     end
     f.label = label
+    return f
+end
+
+-- wrapped text, as tall as it needs to be
+function Builder:Note(text, color)
+    local f = CreateFrame("Frame", nil, self.content)
+    local label = NewLabel(f, 11, color or UI.textDim)
+    label:SetPoint("TOPLEFT", 0, -2)
+    label:SetWidth(CONTENT_W)
+    label:SetJustifyH("LEFT")
+    label:SetText(text)
+    local h = math.max(20, math.ceil(label:GetStringHeight()) + 8)
+    f:SetSize(CONTENT_W, h)
+    self:Place(f, h)
     return f
 end
 
@@ -400,7 +414,7 @@ local function CreateWindow()
 
     local title = NewLabel(titleBar, 13, UI.accent)
     title:SetPoint("LEFT", titleIcon, "RIGHT", 6, 0)
-    title:SetText("JarForever")
+    title:SetText("Itsu:UI")
 
     local closeBtn = CreateFrame("Button", nil, titleBar)
     closeBtn:SetSize(32, 32)
@@ -420,16 +434,26 @@ local function CreateWindow()
     sideBg:SetAllPoints()
     sideBg:SetColorTexture(unpack(UI.header))
 
+    -- panels in a group get a heading row and sit indented under it
+    local row, lastGroup = 0, nil
     for i, info in ipairs(ns.panelList) do
+        if info.group and info.group ~= lastGroup then
+            local head = NewLabel(sidebar, 11, UI.textDim)
+            head:SetPoint("TOPLEFT", 14, -6 - row * 30 - 9)
+            head:SetText(info.group)
+            row = row + 1
+        end
+        lastGroup = info.group
         local btn = CreateFrame("Button", nil, sidebar)
         btn:SetSize(SIDEBAR_W, 30)
-        btn:SetPoint("TOPLEFT", 0, -6 - (i - 1) * 30)
+        btn:SetPoint("TOPLEFT", 0, -6 - row * 30)
+        row = row + 1
         btn.bg = btn:CreateTexture(nil, "BACKGROUND")
         btn.bg:SetAllPoints()
         btn.bg:SetColorTexture(0, 0, 0, 0)
         btn.label = NewLabel(btn, 11, UI.text)
-        btn.label:SetPoint("LEFT", 14, 0)
-        btn.label:SetText(info.name)
+        btn.label:SetPoint("LEFT", info.group and 26 or 14, 0)
+        btn.label:SetText(info.group and ("> " .. info.name) or info.name)
 
         local panel = CreateFrame("Frame", nil, f)
         panel:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", 14, -8)
@@ -478,7 +502,7 @@ end
 -- General panel
 -------------------------------------------------------------------------------
 StaticPopupDialogs["JARFOREVER_RESET"] = {
-    text = "Reset every JarForever setting and reload?",
+    text = "Reset every Itsu:UI setting and reload?",
     button1 = YES,
     button2 = NO,
     OnAccept = function()
@@ -502,7 +526,7 @@ ns.RegisterPanel(10, "General", function(b)
                 function() return g.texture end,
                 function(name) g.texture = name; ns.ApplyShared() end)
         end)
-    b:Dropdown("Font  (the whole game + everything in JarForever)",
+    b:Dropdown("Font  (the whole game + everything in Itsu:UI)",
         function() return g.globalFont end,
         function(_, root)
             local function IsFont(name) return g.globalFont == name end
@@ -524,16 +548,24 @@ ns.RegisterPanel(10, "General", function(b)
         function() return g.unlocked end,
         function(v) g.unlocked = v; ns.ApplyShared() end)
 
+    b:Header("Action Bars")
+    b:Toggle("Bars are for", { { "Keyboard", "bars" }, { "Controller", "controller" } },
+        ns.BarMode, ns.AskBarMode)
+    b:Text("Switching reloads. Keyboard is the G13 bars, controller is the gamepad layout. Each one keeps its own action slot layout per character, put back when you switch.")
+
     b:Header("Modules  (changes need a /reload)")
     for _, m in ipairs(ns.moduleList) do
-        -- say why a module has no tab instead of just leaving it out
-        local label = m.label
-        if ns.IsModuleBlocked(m.key) then
-            label = label .. "  (not running, " .. ns.OLD_ADDONS[m.key] .. " is still on)"
+        -- the two action bar modes are the switch above
+        if m.key ~= "bars" and m.key ~= "controller" then
+            -- say why a module has no tab instead of just leaving it out
+            local label = m.label
+            if ns.IsModuleBlocked(m.key) then
+                label = label .. "  (not running, " .. ns.OLD_ADDONS[m.key] .. " is still on)"
+            end
+            b:Check(label,
+                function() return ns.db.modules[m.key] ~= false end,
+                function(v) ns.db.modules[m.key] = v end)
         end
-        b:Check(label,
-            function() return ns.db.modules[m.key] ~= false end,
-            function(v) ns.db.modules[m.key] = v end)
     end
 
     local old = ns.GetOldAddonsOn()
@@ -685,7 +717,7 @@ function ns.CreateMinimapButton()
 
     icon:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("JarForever")
+        GameTooltip:SetText("Itsu:UI")
         GameTooltip:AddLine("Click for options", 0.5, 0.5, 1)
         GameTooltip:AddLine("Drag to move", 0.7, 0.7, 0.7)
         GameTooltip:Show()

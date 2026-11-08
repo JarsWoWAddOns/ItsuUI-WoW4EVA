@@ -518,9 +518,10 @@ function LibKeyBound.Binder:OnKeyDown(key)
 		if IsAltKeyDown() then
 			key = 'ALT-' .. key
 		end
-		if IsMetaKeyDown and IsMetaKeyDown() then
-			key = 'META-' .. key
-		end
+		-- only shift, ctrl + alt as prefixes
+		-- if IsMetaKeyDown and IsMetaKeyDown() then
+		-- 	key = 'META-' .. key
+		-- end
 	end
 
 	self:SetKey(button, key)

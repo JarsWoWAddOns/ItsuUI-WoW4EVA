@@ -1,4 +1,4 @@
-# JarForever
+# Itsu:UI
 
 My WoW: Forever addons rolled into one. `/jf` for options.
 

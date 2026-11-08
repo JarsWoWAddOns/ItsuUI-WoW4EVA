@@ -36,7 +36,7 @@ ns.FONT_DEFAULT = "Blizzard Default"
 local LSM = LibStub("LibSharedMedia-3.0")
 ns.LSM = LSM
 
-local TEXTURE_PATH = "Interface\\AddOns\\JarForever\\textures\\"
+local TEXTURE_PATH = "Interface\\AddOns\\ItsuUI\\textures\\"
 local TEXTURES = {
     ["Smooth"]  = "smooth",
     ["Soft"]    = "soft",
@@ -152,6 +152,7 @@ ns.OLD_ADDONS = {
     rc         = "JarsResourceCounter",
     grid       = "JarGrid",
     fonts      = "JarsFontChanger",
+    controller = "JarStick",
 }
 local OLD_NO_MODULE = { "JarsAddonConfig", "JarsTextures" }
 
@@ -159,8 +160,9 @@ function ns.RegisterModule(key, label, fn)
     ns.moduleList[#ns.moduleList + 1] = { key = key, label = label, fn = fn }
 end
 
-function ns.RegisterPanel(order, name, build)
-    ns.panelList[#ns.panelList + 1] = { order = order, name = name, build = build }
+-- group: panels with the same group sit indented under one sidebar heading
+function ns.RegisterPanel(order, name, build, group)
+    ns.panelList[#ns.panelList + 1] = { order = order, name = name, build = build, group = group }
 end
 
 -- toc has these as OptionalDeps so they load first, if on theyre already loaded by now
@@ -210,7 +212,7 @@ local GENERAL_DEFAULTS = {
     globalFont   = ns.FONT_DEFAULT,
     bgAlpha      = 0,
     unlocked     = false,
-    configScale  = 0.85,
+    configScale  = 0.98,
     minimapAngle = -1.93,
 }
 
@@ -230,11 +232,32 @@ local function InitDB()
     for k, v in pairs(GENERAL_DEFAULTS) do
         if db.general[k] == nil then db.general[k] = v end
     end
+    -- the window read a bit small, everyone gets 15% more once
+    if not db.general.scaleBumped then
+        db.general.configScale = math.min(1.5, db.general.configScale * 1.15)
+        db.general.scaleBumped = true
+    end
     db.modules = db.modules or {}
-    for _, key in ipairs({ "unitFrames", "bars", "cast", "bags", "npc", "rc", "grid", "xp", "gameMenu", "stance" }) do
+    -- keyboard bars by default, the controller is the other half of that switch
+    if db.modules.controller == nil then db.modules.controller = false end
+    for _, key in ipairs({ "unitFrames", "bars", "cast", "bags", "npc", "rc", "grid", "xp", "gameMenu", "stance", "controller" }) do
         db[key] = db[key] or {}
     end
     JarForeverCharDB.bars = JarForeverCharDB.bars or {}
+    JarForeverCharDB.controller = JarForeverCharDB.controller or {}
+
+    -- coming from the standalone JarStick: take its settings over once. it's an OptionalDep
+    -- so it has loaded by now if its still on
+    if C_AddOns.IsAddOnLoaded("JarStick") then
+        if not db.controller.imported and JarStickDB then
+            db.controller = CopyTable(JarStickDB)
+            db.controller.imported = true
+        end
+        if not JarForeverCharDB.controller.imported and JarStickCharDB then
+            JarForeverCharDB.controller = CopyTable(JarStickCharDB)
+            JarForeverCharDB.controller.imported = true
+        end
+    end
 
     ns.db = db
     ns.char = JarForeverCharDB
@@ -262,10 +285,10 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1)
 
     elseif event == "PLAYER_LOGIN" then
         ns.CreateMinimapButton()
-        print("|cffff8c00JarForever|r loaded. Type |cff00ffff/jf|r for options.")
+        print("|cffff8c00Itsu:UI|r loaded. Type |cff00ffff/jf|r for options.")
         local old = ns.GetOldAddonsOn()
         if #old > 0 then
-            print("|cffff8c00JarForever|r old addons still on: " .. table.concat(old, ", ") .. ". Type |cff00ffff/jf cleanup|r to turn them off.")
+            print("|cffff8c00Itsu:UI|r old addons still on: " .. table.concat(old, ", ") .. ". Type |cff00ffff/jf cleanup|r to turn them off.")
         end
 
     elseif event == "PLAYER_REGEN_ENABLED" then
@@ -276,13 +299,25 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1)
     end
 end)
 
+-- what /js used to take, passed on to JarStick when controller mode is on
+ns.JS_COMMANDS = {
+    lock = true, unlock = true, mouse = true, reset = true, resetall = true, pad = true,
+    debug = true, ring = true, book = true, spells = true, talents = true, ui = true,
+    save = true, load = true, delete = true, list = true,
+}
+
 SLASH_JARFOREVER1 = "/jf"
 SLASH_JARFOREVER2 = "/jarforever"
 SLASH_JARFOREVER3 = "/jac"
 SlashCmdList["JARFOREVER"] = function(msg)
-    msg = (msg or ""):lower():trim()
+    local raw = (msg or ""):trim() -- profile names keep their case
+    msg = raw:lower()
+    local cmd = msg:match("^(%S+)")
     if msg == "cleanup" then
         ns.DisableOldAddons()
+    elseif cmd and ns.js and ns.js.SlashCommand and ns.JS_COMMANDS[cmd] then
+        -- controller mode: JarStick's old /js commands live here now
+        ns.js.SlashCommand(raw)
     else
         ns.ToggleConfig()
     end
