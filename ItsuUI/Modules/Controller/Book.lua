@@ -1,4 +1,4 @@
--- generated from JarStick-WoW4EVA by sync_jarstick.py, edit it there and re-run
+-- Itsu:UI controller mode, started from JarStick. edit it here
 -- JarStick book: spellbook and talents on the pad, out of combat only
 -- Spells: X picks a spell up, then press the pad button you want it on (L2/R2/Select for pages,
 -- L1/R1 for the spare grids). Talents: loadouts, two-way choices, and the trees as a grid.

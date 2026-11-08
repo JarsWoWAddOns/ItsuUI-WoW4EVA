@@ -50,8 +50,24 @@ local TEXTURES = {
     ["Stripes"] = "stripes",
     ["Hatch"]   = "hatch",
     ["Lines"]   = "lines",
-    ["Pixel"]   = "pixel",
     ["Brushed"] = "brushed",
+    -- from bar-textures
+    ["Bevel 2"]   = "bevel2",
+    ["Brushed 2"] = "brushed2",
+    ["Chevron"]   = "chevron",
+    ["Cloud"]     = "cloud",
+    ["Dualtone"]  = "dualtone",
+    ["Frosted"]   = "frosted",
+    ["Glossy"]    = "glossy",
+    ["Hammered"]  = "hammered",
+    ["Scanline"]  = "scanline",
+    ["Segmented"] = "segmented",
+    ["Smooth 2"]  = "smooth2",
+    ["Stone"]     = "stone",
+    ["Striped"]   = "striped",
+    ["Tube 2"]    = "tube2",
+    ["Wave"]      = "wave",
+    ["Woodgrain"] = "woodgrain",
 }
 for name, file in pairs(TEXTURES) do
     LSM:Register(LSM.MediaType.STATUSBAR, name, TEXTURE_PATH .. file .. ".tga")
@@ -212,7 +228,7 @@ local GENERAL_DEFAULTS = {
     globalFont   = ns.FONT_DEFAULT,
     bgAlpha      = 0,
     unlocked     = false,
-    configScale  = 0.98,
+    configScale  = 0.85, -- bumped x1.15 once below, so 0.98 on screen
     minimapAngle = -1.93,
 }
 

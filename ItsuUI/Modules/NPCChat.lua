@@ -837,7 +837,7 @@ SLASH_JARSNPCCHAT2 = "/jarsnpcchat"
 SlashCmdList["JARSNPCCHAT"] = function(msg)
     msg = (msg or ""):lower():trim()
     if msg == "fontsize" or msg == "font" then
-        print("|cff00ccffJar's NPC Chat|r - Current font sizes:")
+        print("|cffff8c00Itsu:UI|r Current font sizes:")
         print("  Body: " .. JarsNPCChatDB.fontSize .. "  Title: " .. JarsNPCChatDB.titleFontSize)
         print("  Usage: /jnc fontsize <body> <title>")
     elseif msg:match("^fontsize%s+%d") then
@@ -850,12 +850,12 @@ SlashCmdList["JARSNPCCHAT"] = function(msg)
             JarsNPCChatDB.titleFontSize = titleSize
             bodyText:SetFont(ns.GetFont(), bodySize, "")
             titleText:SetFont(ns.GetFont(), titleSize, "")
-            print("|cff00ccffJar's NPC Chat|r - Font sizes set to body=" .. bodySize .. ", title=" .. titleSize)
+            print("|cffff8c00Itsu:UI|r Font sizes set to body=" .. bodySize .. ", title=" .. titleSize)
         else
-            print("|cff00ccffJar's NPC Chat|r - Font size must be between 10 and 30.")
+            print("|cffff8c00Itsu:UI|r Font size must be between 10 and 30.")
         end
     else
-        print("|cff00ccffJar's NPC Chat|r - Commands:")
+        print("|cffff8c00Itsu:UI|r Commands:")
         print("  |cff00ff00/jnc fontsize|r - Show current font sizes")
         print("  |cff00ff00/jnc fontsize <body> [title]|r - Set font sizes (10-30)")
     end

@@ -108,16 +108,23 @@ local function RestoreLayout(mode)
     return true
 end
 
+-- the mode each spec's bars were last laid out for. a spec not seen yet still has
+-- whatever it had before tracking started (barModeStart)
 local function SwapIfModeChanged()
     ns.RunWhenSafe("barmode", function()
-        local mode, last = ns.BarMode(), ns.char.barMode
-        if last and last ~= mode then
+        local mode, key = ns.BarMode(), SpecKey()
+        local char = ns.char
+        char.barModeBySpec = char.barModeBySpec or {}
+        char.barModeStart = char.barModeStart or char.barMode or mode
+        local last = char.barModeBySpec[key] or char.barModeStart
+        if last ~= mode then
             SaveLayout(last)
             if RestoreLayout(mode) then
                 print("|cffff8c00Itsu:UI|r " .. (mode == "controller" and "controller" or "keyboard") .. " action bars put back")
             end
         end
-        ns.char.barMode = mode
+        char.barModeBySpec[key] = mode
+        char.barMode = mode
     end)
 end
 
@@ -150,9 +157,14 @@ end
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-ev:SetScript("OnEvent", function(self, _, isLogin, isReload)
-    if not (isLogin or isReload) then return end
-    self:UnregisterEvent("PLAYER_ENTERING_WORLD")
-    -- action slot info isnt always there on the first frame
+-- a spec (or dual spec group) swap loads that spec's own bars, they might still be the other mode's
+ev:RegisterEvent("ACTIVE_PLAYER_SPECIALIZATION_CHANGED")
+ev:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
+ev:SetScript("OnEvent", function(self, event, isLogin, isReload)
+    if event == "PLAYER_ENTERING_WORLD" then
+        if not (isLogin or isReload) then return end
+        self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+    end
+    -- action slot info isnt always there right away, after a login or a swap
     C_Timer.After(2, SwapIfModeChanged)
 end)

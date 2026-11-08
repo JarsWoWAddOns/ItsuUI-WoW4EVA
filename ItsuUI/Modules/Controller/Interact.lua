@@ -1,4 +1,4 @@
--- generated from JarStick-WoW4EVA by sync_jarstick.py, edit it there and re-run
+-- Itsu:UI controller mode, started from JarStick. edit it here
 -- JarStick interact + window navigation
 -- Blizzard soft interact picks the NPC/object in front of you. X becomes "interact" while one exists.
 -- With a gossip/quest/loot window open the pad goes into menu mode: a legend shows what

@@ -892,7 +892,7 @@ local function CreateBagFrame()
     titleText:SetFont(FONT, 12, "")
     titleText:SetTextColor(unpack(UI.accent))
     titleText:SetPoint("LEFT", 12, 0)
-    titleText:SetText("Jar's Bags")
+    titleText:SetText("Bags")
 
     -- Gold display
     local goldText = titleBar:CreateFontString(nil, "OVERLAY")

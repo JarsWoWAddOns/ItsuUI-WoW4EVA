@@ -241,7 +241,7 @@ local function CanUseAuraContainers()
         -- forever's build is 16001 so that check always failed, just try it
         auraContainersOK = pcall(CreateFrame, "AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
         if not auraContainersOK then
-            print("|cffff0000Jar's Unit Frames|r AuraContainer not available, buffs/debuffs are off")
+            print("|cffff8c00Itsu:UI|r AuraContainer not available, buffs/debuffs are off")
         end
     end
     return auraContainersOK
@@ -1993,7 +1993,7 @@ SlashCmdList["JARUNITFRAMES"] = function(msg)
         -- unit watch on/off, queued if in combat
         SetupFrames()
         
-        print("|cff00ff00Jar's Unit Frames|r " .. (JarUnitFramesDB.showPlayerFrame and "shown" or "hidden"))
+        print("|cffff8c00Itsu:UI|r " .. (JarUnitFramesDB.showPlayerFrame and "shown" or "hidden"))
         
     elseif msg == "scale" then
         print("Usage: /juf scale <number> (e.g., /juf scale 1.2)")
@@ -2003,14 +2003,14 @@ SlashCmdList["JARUNITFRAMES"] = function(msg)
         if scale and scale > 0.5 and scale < 3 then
             JarUnitFramesDB.frameScale = scale
             ApplyFrameScale()
-            print("|cff00ff00Jar's Unit Frames|r scale set to " .. scale)
+            print("|cffff8c00Itsu:UI|r scale set to " .. scale)
         else
             print("|cffff0000Error:|r Scale must be between 0.5 and 3.0")
         end
         
     elseif msg == "percent" then
         JarUnitFramesDB.showPercentages = not JarUnitFramesDB.showPercentages
-        print("|cff00ff00Jar's Unit Frames|r percentages " .. (JarUnitFramesDB.showPercentages and "shown" or "hidden"))
+        print("|cffff8c00Itsu:UI|r percentages " .. (JarUnitFramesDB.showPercentages and "shown" or "hidden"))
         UpdatePlayerFrame()
         UpdateTargetFrame()
         if focusFrame then
@@ -2026,11 +2026,11 @@ SlashCmdList["JARUNITFRAMES"] = function(msg)
     elseif msg == "buffs" then
         -- List all current player buffs with their spell IDs (secret in combat, so skip then)
         if C_Secrets.ShouldAurasBeSecret() then
-            print("|cff00ff00Jar's Unit Frames|r Buffs are hidden right now (combat/instance), try again later")
+            print("|cffff8c00Itsu:UI|r Buffs are hidden right now (combat/instance), try again later")
             return
         end
         local auras = C_UnitAuras.GetUnitAuras("player", "HELPFUL", 40, nil, nil)
-        print("|cff00ff00Jar's Unit Frames|r Current Buffs:")
+        print("|cffff8c00Itsu:UI|r Current Buffs:")
         for i, auraData in ipairs(auras) do
             if not issecretvalue(auraData.name) then
                 local stacks = (auraData.applications and auraData.applications > 1) and (" x" .. auraData.applications) or ""
@@ -2042,7 +2042,7 @@ SlashCmdList["JARUNITFRAMES"] = function(msg)
         end
         
     elseif msg == "showconfig" then
-        print("|cff00ff00Jar's Unit Frames|r Current Configuration:")
+        print("|cffff8c00Itsu:UI|r Current Configuration:")
         print("  showPlayerFrame: " .. tostring(JarUnitFramesDB.showPlayerFrame))
         print("  showTargetFrame: " .. tostring(JarUnitFramesDB.showTargetFrame))
         print("  showPercentages: " .. tostring(JarUnitFramesDB.showPercentages))
@@ -2057,7 +2057,7 @@ SlashCmdList["JARUNITFRAMES"] = function(msg)
               ", y=" .. tostring(JarUnitFramesDB.targetPos.y))
         
     else
-        print("|cff00ff00Jar's Unit Frames|r commands:")
+        print("|cffff8c00Itsu:UI|r commands:")
         print("  /juf - Open config window")
         print("  /juf config - Open config window")
         print("  /juf toggle - Show/hide frames")

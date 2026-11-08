@@ -71,6 +71,8 @@ def convert(name: str, text: str) -> str:
 
 
 def main() -> None:
+    # retired 2026-11-08: Itsu:UI owns these files now, a sync would wipe its own changes
+    sys.exit("retired, edit ItsuUI/Modules/Controller directly")
     DST.mkdir(parents=True, exist_ok=True)
     # anything generated before that isnt in FILES anymore
     for old in DST.glob("*.lua"):

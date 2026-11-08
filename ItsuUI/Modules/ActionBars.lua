@@ -282,12 +282,12 @@ end
 -- Save current active profile as a named layout
 local function SaveLayout(name)
     if not name or name == "" then
-        print("|cff00ff00Jar's G13 Bars|r: Please enter a layout name.")
+        print("|cffff8c00Itsu:UI|r Please enter a layout name.")
         return false
     end
 
     if CountLayouts() >= MAX_LAYOUTS and not JarsG13BarsDB.layouts[name] then
-        print("|cff00ff00Jar's G13 Bars|r: Maximum " .. MAX_LAYOUTS .. " layouts reached.")
+        print("|cffff8c00Itsu:UI|r Maximum " .. MAX_LAYOUTS .. " layouts reached.")
         return false
     end
 
@@ -300,7 +300,7 @@ local function SaveLayout(name)
         JarsG13BarsDB.specAssociations[specID] = name
     end
 
-    print("|cff00ff00Jar's G13 Bars|r: Layout '" .. name .. "' saved" ..
+    print("|cffff8c00Itsu:UI|r Layout '" .. name .. "' saved" ..
         (specID and specID > 0 and (" for " .. GetCurrentSpecName()) or "") .. ".")
     if RefreshConfigUI then RefreshConfigUI() end
     return true
@@ -309,7 +309,7 @@ end
 -- Load a named layout into activeProfile
 local function LoadLayout(name)
     if not name or not JarsG13BarsDB.layouts[name] then
-        print("|cff00ff00Jar's G13 Bars|r: Layout '" .. (name or "nil") .. "' not found.")
+        print("|cffff8c00Itsu:UI|r Layout '" .. (name or "nil") .. "' not found.")
         return false
     end
 
@@ -322,7 +322,7 @@ local function LoadLayout(name)
         JarsG13BarsDB.specAssociations[specID] = name
     end
 
-    print("|cff00ff00Jar's G13 Bars|r: Layout '" .. name .. "' loaded" ..
+    print("|cffff8c00Itsu:UI|r Layout '" .. name .. "' loaded" ..
         (specID and specID > 0 and (" for " .. GetCurrentSpecName()) or "") .. ".")
     ApplyActiveProfile()
     HideDefaultBars()
@@ -338,7 +338,7 @@ local function LoadSpecLayout()
         if layoutName and JarsG13BarsDB.layouts[layoutName] then
             activeProfile = CopyProfile(JarsG13BarsDB.layouts[layoutName])
             currentLayoutName = layoutName
-            print("|cff00ff00Jar's G13 Bars|r: Loaded layout '" .. layoutName .. "' for " .. GetCurrentSpecName() .. ".")
+            print("|cffff8c00Itsu:UI|r Loaded layout '" .. layoutName .. "' for " .. GetCurrentSpecName() .. ".")
             return
         end
     end
@@ -348,7 +348,7 @@ local function LoadSpecLayout()
     if lastLayout and JarsG13BarsDB.layouts[lastLayout] then
         activeProfile = CopyProfile(JarsG13BarsDB.layouts[lastLayout])
         currentLayoutName = lastLayout
-        print("|cff00ff00Jar's G13 Bars|r: Restored layout '" .. lastLayout .. "'.")
+        print("|cffff8c00Itsu:UI|r Restored layout '" .. lastLayout .. "'.")
         return
     end
 
@@ -383,7 +383,7 @@ local function DeleteLayout(name)
         JarsG13BarsDB.lastActiveLayout = nil
     end
 
-    print("|cff00ff00Jar's G13 Bars|r: Layout '" .. name .. "' deleted.")
+    print("|cffff8c00Itsu:UI|r Layout '" .. name .. "' deleted.")
     if RefreshConfigUI then RefreshConfigUI() end
     return true
 end
@@ -477,12 +477,12 @@ local BuildFocusRow
 
 local function SaveFocusLayout(barIndex, name)
     if not name or name == "" then
-        print("|cff00ff00Jar's G13 Bars|r: Please enter a focus layout name.")
+        print("|cffff8c00Itsu:UI|r Please enter a focus layout name.")
         return false
     end
     local layouts, specAssoc, lastActiveKey = GetFocusDBTables(barIndex)
     if CountFocusLayouts(barIndex) >= MAX_FOCUS_LAYOUTS and not layouts[name] then
-        print("|cff00ff00Jar's G13 Bars|r: Maximum " .. MAX_FOCUS_LAYOUTS .. " focus layouts reached.")
+        print("|cffff8c00Itsu:UI|r Maximum " .. MAX_FOCUS_LAYOUTS .. " focus layouts reached.")
         return false
     end
 
@@ -495,7 +495,7 @@ local function SaveFocusLayout(barIndex, name)
         specAssoc[specID] = name
     end
 
-    print("|cff00ff00Jar's G13 Bars|r: Focus " .. barIndex .. " layout '" .. name .. "' saved" ..
+    print("|cffff8c00Itsu:UI|r Focus " .. barIndex .. " layout '" .. name .. "' saved" ..
         (specID and specID > 0 and (" for " .. GetCurrentSpecName()) or "") .. ".")
     if RefreshFocusConfigUI[barIndex] then RefreshFocusConfigUI[barIndex]() end
     return true
@@ -504,7 +504,7 @@ end
 local function LoadFocusLayout(barIndex, name)
     local layouts, specAssoc, lastActiveKey = GetFocusDBTables(barIndex)
     if not name or not layouts[name] then
-        print("|cff00ff00Jar's G13 Bars|r: Focus " .. barIndex .. " layout '" .. (name or "nil") .. "' not found.")
+        print("|cffff8c00Itsu:UI|r Focus " .. barIndex .. " layout '" .. (name or "nil") .. "' not found.")
         return false
     end
 
@@ -517,7 +517,7 @@ local function LoadFocusLayout(barIndex, name)
         specAssoc[specID] = name
     end
 
-    print("|cff00ff00Jar's G13 Bars|r: Focus " .. barIndex .. " layout '" .. name .. "' loaded" ..
+    print("|cffff8c00Itsu:UI|r Focus " .. barIndex .. " layout '" .. name .. "' loaded" ..
         (specID and specID > 0 and (" for " .. GetCurrentSpecName()) or "") .. ".")
     if BuildFocusRow then BuildFocusRow(barIndex) end
     if RefreshFocusConfigUI[barIndex] then RefreshFocusConfigUI[barIndex](true) end
@@ -532,7 +532,7 @@ local function LoadFocusSpecLayout(barIndex)
         if layoutName and layouts[layoutName] then
             activeFocusProfile[barIndex] = CopyFocusProfile(layouts[layoutName])
             currentFocusLayoutName[barIndex] = layoutName
-            print("|cff00ff00Jar's G13 Bars|r: Loaded focus " .. barIndex .. " layout '" .. layoutName .. "' for " .. GetCurrentSpecName() .. ".")
+            print("|cffff8c00Itsu:UI|r Loaded focus " .. barIndex .. " layout '" .. layoutName .. "' for " .. GetCurrentSpecName() .. ".")
             return
         end
     end
@@ -573,7 +573,7 @@ local function DeleteFocusLayout(barIndex, name)
         JarsG13BarsCharDB[lastActiveKey] = nil
     end
 
-    print("|cff00ff00Jar's G13 Bars|r: Focus " .. barIndex .. " layout '" .. name .. "' deleted.")
+    print("|cffff8c00Itsu:UI|r Focus " .. barIndex .. " layout '" .. name .. "' deleted.")
     if RefreshFocusConfigUI[barIndex] then RefreshFocusConfigUI[barIndex]() end
     return true
 end
@@ -653,7 +653,7 @@ HideDefaultBars = function()
             end
         elseif hiddenParts.main and not hiddenParts.warned then
             -- cant un-hide cleanly, needs a reload
-            print("|cff00ff00Jar's G13 Bars|r: Blizzard main bar comes back after a /reload.")
+            print("|cffff8c00Itsu:UI|r Blizzard main bar comes back after a /reload.")
             hiddenParts.warned = true
         end
     end)
@@ -1680,9 +1680,9 @@ SlashCmdList["JG13"] = function(msg)
         if LibKeyBound then
             LibKeyBound:Toggle()
             if LibKeyBound:IsShown() then
-                print("|cff00ff00Jar's G13 Bars|r: Keybind mode enabled. Hover over a button and press a key.")
+                print("|cffff8c00Itsu:UI|r Keybind mode enabled. Hover over a button and press a key.")
             else
-                print("|cff00ff00Jar's G13 Bars|r: Keybind mode disabled.")
+                print("|cffff8c00Itsu:UI|r Keybind mode disabled.")
             end
         end
         return
@@ -1709,9 +1709,9 @@ SlashCmdList["JG13"] = function(msg)
     if msg == "layouts" or msg == "list" then
         local names = GetSortedLayoutNames()
         if #names == 0 then
-            print("|cff00ff00Jar's G13 Bars|r: No saved layouts.")
+            print("|cffff8c00Itsu:UI|r No saved layouts.")
         else
-            print("|cff00ff00Jar's G13 Bars|r: Saved layouts:")
+            print("|cffff8c00Itsu:UI|r Saved layouts:")
             for _, name in ipairs(names) do
                 local marker = (name == currentLayoutName) and " |cff00ffff(active)|r" or ""
                 print("  - " .. name .. marker)
@@ -1922,7 +1922,7 @@ ns.RegisterPanel(20, "Action Bars", function(b)
             if LibKeyBound then
                 LibKeyBound:Toggle()
                 if LibKeyBound:IsShown() then
-                    print("|cff00ff00Jar's G13 Bars|r: Hover over a button and press a key to bind it.")
+                    print("|cffff8c00Itsu:UI|r Hover over a button and press a key to bind it.")
                 end
             end
         end, 160, key = "keybind" },
@@ -1935,7 +1935,7 @@ ns.RegisterPanel(20, "Action Bars", function(b)
             HideDefaultBars()
             UpdateKeybinds()
             if RefreshConfigUI then RefreshConfigUI() end
-            print("|cff00ff00Jar's G13 Bars|r: Settings reset to default.")
+            print("|cffff8c00Itsu:UI|r Settings reset to default.")
         end, 160 },
     })
     if LibKeyBound then

@@ -1,4 +1,4 @@
--- generated from JarStick-WoW4EVA by sync_jarstick.py, edit it there and re-run
+-- Itsu:UI controller mode, started from JarStick. edit it here
 -- JarStick: gamepad action bars, camera and cursor glue for WoW: Forever (1.60.1)
 -- Left stick moves, right stick looks. A/B/X/Y are slots 1-4 of a bar, L2 + face 5-8, R2 + face 9-12.
 -- Dpad picks the bar (up 1, right 2, down 3, left 4) and it sticks. Select holds bar 6. L1/R1 tab enemy/friend. L3 jumps.
@@ -241,9 +241,12 @@ local function ApplyCamera()
 end
 
 -- blizzards action cam presets, same as /console actioncam basic|full|off
--- forever: the command runs but the camera ignores it, so this is off there
+-- the motion sickness cvars (keep character centered etc) quietly override it, so those
+-- go to 0 while its on and back to whatever the player had when its off
+local CALM_CVARS = { "CameraKeepCharacterCentered", "CameraReduceUnexpectedMovement" }
+
 local function ApplyActionCam(fromLogin)
-    do return end
+    -- do return end
     if not ConsoleExec then
         Print("ConsoleExec is gone, set action cam with /console actioncam basic")
         return
@@ -253,9 +256,17 @@ local function ApplyActionCam(fromLogin)
         if GameEvent and GameEvent.UnregisterInternalEvent then
             GameEvent.UnregisterInternalEvent("EXPERIMENTAL_CVAR_CONFIRMATION_NEEDED")
         end
+        db.calmCVars = db.calmCVars or {}
+        for _, cv in ipairs(CALM_CVARS) do
+            local cur = C_CVar.GetCVar(cv)
+            if cur and db.calmCVars[cv] == nil then db.calmCVars[cv] = cur end
+            if cur then C_CVar.SetCVar(cv, "0") end
+        end
         ConsoleExec("actioncam " .. (db.actionCamMode or "basic"))
     elseif not fromLogin then
         ConsoleExec("actioncam off")
+        for cv, v in pairs(db.calmCVars or {}) do C_CVar.SetCVar(cv, v) end
+        db.calmCVars = nil
     end
 end
 
@@ -503,13 +514,43 @@ local function SetMouseMode(on)
     ApplyStickInvert()
 end
 
--- retail has no pad invert cvar (forever has gamepadInvertYaw/Pitch). flip the right stick
--- axes in the active pad's own config instead, a copy of it so the raw mappings stay put.
--- nothing is touched until invert is ticked, the original scales are kept account wide
--- so unticking puts them back
-local INVERT_AXES = { RStickX = "invertX", RStickY = "invertY" }
+-- retail has no pad invert cvar (forever has gamepadInvertYaw/Pitch), so flip the right stick
+-- axes in the pad config. C_GamePad.GetConfig only hands back addon made configs, never
+-- blizzard's built-in ones, so this carries a copy of blizzard's default for the pads it
+-- knows (WTF\GamePadConfig_Default.json, configVersion 4) and sends that with the stick
+-- flipped. nothing is touched until invert is ticked, unticking deletes ours again
 local stickFlip = { x = 1, y = 1 } -- the wheel and ring read the flipped axes, they undo it with this
 ns.stickFlip = stickFlip
+
+local function RawMap(list, field)
+    local t = {}
+    for i, v in ipairs(list) do t[i] = { rawIndex = i - 1, [field] = v } end
+    return t
+end
+
+local PAD_DEFAULTS = {
+    -- Xbox 360 Controller, XInput. blizzard's raw Y axes point down, hence the -1s
+    ["1118:654"] = {
+        labelStyle = "Letters",
+        rawButtonMappings = RawMap({ "PAD1", "PAD2", "PAD3", "PAD4", "PADBACK", "PADSYSTEM", "PADFORWARD",
+            "PADLSTICK", "PADRSTICK", "PADLSHOULDER", "PADRSHOULDER", "PADDUP", "PADDDOWN", "PADDLEFT",
+            "PADDRIGHT", "PAD5", "PADPADDLE1", "PADPADDLE2", "PADPADDLE3", "PADPADDLE4", "None" }, "button"),
+        rawAxisMappings = RawMap({ "LStickX", "LStickY", "RStickX", "RStickY", "LTrigger", "RTrigger" }, "axis"),
+        axisConfigs = {
+            { axis = "LStickX", shift = 0, scale = 1 },
+            { axis = "LStickY", shift = 0, scale = -1 },
+            { axis = "RStickX", shift = 0, scale = 1 },
+            { axis = "RStickY", shift = 0, scale = -1 },
+            { axis = "GStickX", shift = 0, scale = 1 },
+            { axis = "GStickY", shift = 0, scale = 1 },
+            { axis = "PStickX", shift = -0.5, scale = 2 },
+            { axis = "PStickY", shift = -0.5, scale = -2 },
+            { axis = "LTrigger", shift = 0, scale = 1 },
+            { axis = "RTrigger", shift = 0, scale = 1 },
+        },
+        stickConfigs = {}, -- sticks come from blizzard's All Devices config
+    },
+}
 
 local function PadConfigID()
     local id = tonumber(C_CVar.GetCVar("GamePadSingleActiveID")) or 0
@@ -520,55 +561,47 @@ local function PadConfigID()
     end
 end
 
+-- this runs on every camera change, so only touch the config when the wanted flip changes
+local lastInvert, warnedPad
 ApplyStickInvert = function()
     if C_CVar.GetCVar("gamepadInvertPitch") ~= nil then return end
     RunWhenSafe("stickinvert", function()
         local cfgID, key = PadConfigID()
         if not cfgID then return end
-        ns.acct.stickBase = ns.acct.stickBase or {}
-        local base = ns.acct.stickBase[key]
-        if not base and not (db.invertX or db.invertY) then return end
-        local cfg = C_GamePad.GetConfig(cfgID)
-        if not cfg then
-            Print("no stick config for this controller, invert can't be set on retail")
-            return
-        end
-        if not base then
-            base = {}
+        local sx = (db.invertX and not wantCursor) and -1 or 1
+        local sy = (db.invertY and not wantCursor) and -1 or 1
+        local want = key .. ":" .. sx .. ":" .. sy
+        if want == lastInvert then return end
+        lastInvert = want
+
+        if sx == 1 and sy == 1 then
+            -- back to blizzard's own default
+            if C_GamePad.GetConfig(cfgID) then
+                C_GamePad.DeleteConfig(cfgID)
+                C_GamePad.ApplyConfigs()
+            end
+        elseif PAD_DEFAULTS[key] then
+            local cfg = CopyTable(PAD_DEFAULTS[key])
+            cfg.configID = cfgID
+            cfg.comment = "JarStick invert, right stick flipped"
             for _, a in ipairs(cfg.axisConfigs) do
-                if INVERT_AXES[a.axis] then base[a.axis] = a.scale or 1 end
+                if a.axis == "RStickX" then a.scale = a.scale * sx end
+                if a.axis == "RStickY" then a.scale = a.scale * sy end
             end
-            ns.acct.stickBase[key] = base
-        end
-        local changed, flipChanged = false, false
-        for axis, opt in pairs(INVERT_AXES) do
-            local flip = db[opt] and not wantCursor
-            local scale = (base[axis] or 1) * (flip and -1 or 1)
-            local entry
-            for _, a in ipairs(cfg.axisConfigs) do
-                if a.axis == axis then entry = a end
-            end
-            if not entry then
-                entry = { axis = axis }
-                table.insert(cfg.axisConfigs, entry)
-            end
-            if (entry.scale or 1) ~= scale then
-                entry.scale = scale
-                changed = true
-            end
-            local k = axis == "RStickX" and "x" or "y"
-            local sign = flip and -1 or 1
-            if stickFlip[k] ~= sign then
-                stickFlip[k] = sign
-                flipChanged = true
-            end
-        end
-        if changed then
             C_GamePad.SetConfig(cfg)
             C_GamePad.ApplyConfigs()
-            if ns.debug then Log("stick invert " .. key .. " x=" .. stickFlip.x .. " y=" .. stickFlip.y) end
+        else
+            if warnedPad ~= key then
+                warnedPad = key
+                Print("invert doesn't know this controller (" .. key .. "), only the Xbox 360 pad so far")
+            end
+            sx, sy = 1, 1
         end
-        if flipChanged and ns.ApplyRingMap then ns.ApplyRingMap() end
+        if ns.debug then Log("stick invert " .. want) end
+        if stickFlip.x ~= sx or stickFlip.y ~= sy then
+            stickFlip.x, stickFlip.y = sx, sy
+            if ns.ApplyRingMap then ns.ApplyRingMap() end
+        end
     end)
 end
 

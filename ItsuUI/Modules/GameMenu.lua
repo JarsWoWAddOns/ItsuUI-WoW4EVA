@@ -152,7 +152,7 @@ ns.RegisterPanel(65, "Game Menu", function(b)
                 end)
             end
         end)
-    b:Text("Jar's Bags doesnt show your bag slots. Turn this off to swap a bag out.")
+    b:Text("The bag window doesnt show your bag slots. Turn this off to swap a bag out.")
 
     b:Spacer(8)
     b:Buttons({ { "Reset Position", function()

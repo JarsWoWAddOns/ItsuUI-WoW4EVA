@@ -1,4 +1,4 @@
--- generated from JarStick-WoW4EVA by sync_jarstick.py, edit it there and re-run
+-- Itsu:UI controller mode, started from JarStick. edit it here
 -- JarStick wheels
 -- Select wheel: hold Select, push the right stick, let go of Select to open the pick.
 -- Party ring: R1 + L1 in either order, point the right stick to target. Let go of either to close.
