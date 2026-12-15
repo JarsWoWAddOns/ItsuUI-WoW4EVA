@@ -186,6 +186,7 @@ local function CreateMainFrame()
         DB.position.point, DB.position.x, DB.position.y = point, x, y
         ns.RefreshPanel("Combo Points")
     end)
+    ns.AddDragTab(mainFrame, "Combo Points")
 end
 
 local eventFrame = CreateFrame("Frame")
@@ -219,7 +220,7 @@ eventFrame:SetScript("OnEvent", function(self, event)
     end
 end)
 
-ns.RegisterPanel(60, "Combo Points", function(b)
+ns.RegisterPanel(40.6, "Combo Points", function(b)
     b:Text("Rogue, and druids in cat form. Other classes dont show anything.")
     b:Header("Display")
     b:Toggle("Mode", { { "Segments", "SEGMENTS" }, { "Number", "NUMERIC" } },
@@ -248,7 +249,7 @@ ns.RegisterPanel(60, "Combo Points", function(b)
         if mainFrame then ApplyPosition() end
         ns.RefreshPanel("Combo Points")
     end } })
-end)
+end, "Unit Frames")
 
 SLASH_JARSRESOURCECOUNTER1 = "/jrc"
 SlashCmdList["JARSRESOURCECOUNTER"] = function() ns.OpenConfig("Combo Points") end
