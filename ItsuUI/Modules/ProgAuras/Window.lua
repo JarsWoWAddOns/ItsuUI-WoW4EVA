@@ -750,14 +750,26 @@ end
 
 local function BuildImport(b)
     b:Header("Import")
-    b:Note("Paste a Prog Aura string, or an export from the old JarsEasyTracker.")
+    b:Note("Paste a Prog Aura string, an Export everything string, or an export from the old JarsEasyTracker.")
     local row = b:Custom(34)
     local box = b:NewEditBox(row, b:W(), 26)
     box:SetPoint("LEFT", 0, 0)
     box:SetMaxLetters(0)
     local result = b:Text("")
     b:Buttons({ { "Import", function()
-        local el = pa.Import(box:GetText())
+        local text = box:GetText()
+        if text:trim():match("^PAALL1:") then
+            local first, ng, ne = pa.ImportAll(text)
+            if not first and not ng then
+                result.label:SetText("That export didnt read right, it might be cut off.")
+                return
+            end
+            box:SetText("")
+            result.label:SetText(string.format("Added %d groups and %d trackers.", ng, ne))
+            if first then Pick("el", first.id) else Redraw() end
+            return
+        end
+        local el = pa.Import(text)
         if not el then
             result.label:SetText("That didnt read as a Prog Aura or JET string.")
             return
@@ -768,6 +780,21 @@ local function BuildImport(b)
         pa.Changed(el)
         Pick("el", el.id)
     end, 140 } })
+
+    b:Header("Export everything")
+    b:Note("Every group and tracker on this character in one string. Importing it adds to what's there, nothing gets replaced.")
+    local allRow = b:Custom(34)
+    local all = b:NewEditBox(allRow, b:W(), 26)
+    all:SetPoint("LEFT", 0, 0)
+    all:SetMaxLetters(0)
+    all:SetScript("OnEditFocusGained", function(s) s:HighlightText() end)
+    b:OnRefresh(function() all:SetText("") end)
+    b:Buttons({ { "Export all", function()
+        all:SetText(pa.ExportAll())
+        all:SetFocus()
+        all:HighlightText()
+    end, 140 } })
+    b:Note("Ctrl+C the text, paste it into Import on another character.")
 end
 
 -- spell lookup: book first, then walks ids in batches like the old dialog did
@@ -910,7 +937,7 @@ local function ShowPage()
     local key = PageKey()
     local kind = key:match("^(%a+)")
     if kind == "none" then view.kind = "none" end
-    local titles = { import = "Import", lookup = "Spell lookup", none = "Prog Auras" }
+    local titles = { import = "Import / Export", lookup = "Spell lookup", none = "Prog Auras" }
     pageTitle:SetText(kind == "el" and Cur().name or kind == "group" and CurGroup().name or titles[kind])
     if current and current.key == key then
         current:Refresh()
